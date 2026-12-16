@@ -1,0 +1,20 @@
+{
+  "id": "./?app=amajing-notulen-v2",
+  "name": "Amajing Notulen v2",
+  "short_name": "Notulen v2",
+  "description": "Rekam rapat, transkrip + subtitle, terjemahan otomatis, ringkasan notulen, dan ekspor Word. Dari Amajing Labs.",
+  "lang": "id",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14161c",
+  "theme_color": "#14161c",
+  "categories": ["productivity", "business", "utilities"],
+  "icons": [
+    { "src": "./brand/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./brand/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./brand/ikon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./brand/ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

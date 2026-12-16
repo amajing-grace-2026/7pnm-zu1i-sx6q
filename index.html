@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amajing Notulen — Perekam, Transkrip, Ringkasan & Terjemahan Rapat</title>
+<meta name="description" content="Rekam rapat, dapatkan transkrip + subtitle, terjemahan otomatis ke Bahasa Indonesia, ringkasan notulen, dan unduh sebagai Word. Dari Amajing Labs.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#14161c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="brand/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="brand/ikon.svg" alt="" width="30" height="30"><b>Amajing Notulen</b><span class="ver-badge">v2</span></div>
+  <button class="icon-btn" id="btnSettings" aria-label="Pengaturan">⚙️</button>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-view="rekam" class="on">🎙️ Rekam</button>
+  <button role="tab" data-view="hasil">📝 Hasil</button>
+  <button role="tab" data-view="riwayat">🗂️ Riwayat</button>
+</nav>
+
+<main>
+  <!-- ============ REKAM ============ -->
+  <section class="view" id="view-rekam">
+    <div class="card warn" id="keyWarn" hidden>
+      Masukkan <b>API key Gemini</b> dulu di <a href="#" data-open-settings>Pengaturan</a> (gratis dari Google AI Studio). Ketik <code>DEMO</code> untuk mencoba tanpa key.
+    </div>
+    <div class="card warn" id="permCard" hidden>
+      <b>📁 Izinkan akses folder "Amajing Notulen"</b>
+      <p class="muted small">Browser meminta izin ulang setiap kali aplikasi dibuka (kecuali kamu pilih "Izinkan setiap kunjungan").</p>
+      <button class="btn primary" id="btnPerm">Izinkan akses folder</button>
+    </div>
+    <div class="card" id="recoverCard" hidden>
+      <b>Ada rekaman yang belum selesai disimpan.</b>
+      <p class="muted small" id="recoverInfo"></p>
+      <div class="row"><button class="btn" id="btnRecover">Pulihkan rekaman</button><button class="btn ghost" id="btnDiscard">Buang</button></div>
+    </div>
+
+    <div class="card rec-card">
+      <div class="timer" id="timer">00:00</div>
+      <canvas id="meter" width="600" height="80" aria-hidden="true"></canvas>
+      <div class="rec-state muted" id="recState">Siap merekam</div>
+      <div class="rec-buttons">
+        <button class="round ghost" id="btnPause" disabled aria-label="Jeda">⏸</button>
+        <button class="round big" id="btnRec" aria-label="Mulai rekam"><span class="dot-rec"></span></button>
+        <button class="round ghost" id="btnStop" disabled aria-label="Selesai">⏹</button>
+      </div>
+      <div class="voice-opts">
+        <label class="switch big"><input type="checkbox" id="optClean"> <span>✨ Penjernih suara</span></label>
+        <p class="hint" id="cleanHint"></p>
+        <label class="switch" id="optRawRow"><input type="checkbox" id="optRaw"> <span>Simpan juga rekaman asli <span class="muted">(masa uji coba)</span></span></label>
+        <label class="switch" id="optSkipRow"><input type="checkbox" id="optSkip"> <span>Lewati jeda hening panjang <span class="muted">(sisakan ±1 detik)</span></span></label>
+      </div>
+      <label class="switch"><input type="checkbox" id="liveSub"> <span>Subtitle langsung saat merekam</span>
+        <select id="liveLang" aria-label="Bahasa subtitle langsung">
+          <option value="id-ID">Indonesia</option><option value="en-US">English</option><option value="jv-ID">Jawa</option>
+          <option value="ms-MY">Melayu</option><option value="zh-CN">中文</option><option value="ja-JP">日本語</option>
+          <option value="ko-KR">한국어</option><option value="ar-SA">العربية</option>
+        </select>
+      </label>
+      <div class="live-sub" id="liveBox" hidden><span id="liveFinal"></span> <span class="muted" id="liveInterim"></span></div>
+      <p class="hint" id="liveHint" hidden>Subtitle langsung hanya perkiraan dari browser. Transkrip, terjemahan & ringkasan akurat dibuat AI setelah rekaman selesai.</p>
+    </div>
+
+    <div class="card">
+      <b>Sudah punya file rekaman?</b>
+      <p class="muted small">MP3, M4A, WAV, OGG, WEBM, atau video MP4 (suara diambil otomatis).</p>
+      <label class="btn ghost file-btn">📂 Pilih file audio<input type="file" id="fileIn" accept="audio/*,video/mp4,video/webm,.m4a,.mp3,.wav,.ogg,.opus,.aac,.flac,.webm" hidden></label>
+    </div>
+
+    <div class="card" id="metaCard" hidden>
+      <h3>Detail rapat <span class="muted small">(opsional, untuk dokumen Word)</span></h3>
+      <div class="grid2">
+        <label>Judul rapat<input id="mTitle" placeholder="Otomatis dari AI kalau kosong"></label>
+        <label>Tanggal<input id="mDate" type="date"></label>
+        <label>Tempat / media<input id="mPlace" placeholder="mis. Ruang Rapat Lt. 2 / Zoom"></label>
+        <label>Pemimpin rapat<input id="mLead" placeholder="Nama"></label>
+      </div>
+      <label>Peserta <span class="muted small">(pisahkan dengan koma)</span><input id="mPeople" placeholder="Budi, Sari, Mr. John"></label>
+      <label>Konteks / istilah khusus <span class="muted small">(bantu AI mengeja nama & istilah)</span><textarea id="mContext" rows="2" placeholder="mis. Rapat penjualan ASUS Q4, produk Zenbook, Vivobook"></textarea></label>
+      <p class="muted small" id="recInfo"></p>
+      <label id="srcRow" hidden>Audio yang dikirim ke AI
+        <select id="mSource"></select>
+      </label>
+      <audio id="previewAudio" controls preload="metadata"></audio>
+      <button class="btn ghost" id="btnFix" type="button">🪄 Perbaiki audio: redam noise & keraskan suara pelan</button>
+      <div class="row">
+        <button class="btn primary" id="btnProcess">✨ Proses: transkrip, terjemahan & ringkasan</button>
+        <button class="btn ghost" id="btnSaveOnly">💾 Simpan saja</button>
+      </div>
+    </div>
+
+    <div class="card" id="progressCard" hidden>
+      <h3>Sedang diproses…</h3>
+      <ol class="steps" id="steps"></ol>
+      <p class="muted small">Jangan tutup halaman ini. Rapat 1 jam biasanya selesai 1–4 menit.</p>
+      <button class="btn ghost" id="btnCancel">Batalkan</button>
+    </div>
+  </section>
+
+  <!-- ============ HASIL ============ -->
+  <section class="view" id="view-hasil" hidden>
+    <div class="card empty" id="hasilEmpty">Belum ada hasil. Rekam atau pilih rekaman dari <a href="#" data-goto="riwayat">Riwayat</a>.</div>
+    <div id="hasil" hidden>
+      <div class="card">
+        <input class="title-edit" id="rTitle" aria-label="Judul rapat">
+        <div class="muted small" id="rMeta"></div>
+        <div class="badges" id="rBadges"></div>
+      </div>
+
+      <div class="card player">
+        <audio id="player" controls preload="metadata"></audio>
+        <div class="subtitle-box" id="subBox"><div class="sub-orig" id="subOrig">▶ Putar rekaman untuk melihat subtitle</div><div class="sub-tr" id="subTr"></div></div>
+        <div class="row small" id="playSrcRow" hidden>
+          <label class="inline">Dengarkan
+            <select id="playSrc"></select>
+          </label>
+          <span class="muted" id="playSrcNote"></span>
+        </div>
+        <div class="muted small" id="rVoice"></div>
+        <div class="row small"><button class="btn ghost" id="btnFix2" type="button">🪄 Perbaiki audio</button></div>
+        <div class="row small">
+          <label class="switch"><input type="checkbox" id="showTr" checked> <span>Tampilkan terjemahan</span></label>
+        </div>
+      </div>
+
+      <nav class="subtabs" role="tablist">
+        <button data-sub="ringkasan" class="on">Ringkasan</button>
+        <button data-sub="transkrip">Transkrip</button>
+        <button data-sub="unduh">Unduh</button>
+      </nav>
+
+      <div class="card sub" id="sub-ringkasan"></div>
+
+      <div class="card sub" id="sub-transkrip" hidden>
+        <details class="speakers" id="speakersBox"><summary>👥 Ganti nama pembicara</summary><div id="speakerInputs"></div></details>
+        <input type="search" id="trSearch" placeholder="Cari di transkrip…">
+        <div id="trList" class="tr-list"></div>
+      </div>
+
+      <div class="card sub" id="sub-unduh" hidden>
+        <h3>📄 Dokumen Word (.docx)</h3>
+        <label class="switch"><input type="checkbox" id="wTranscript" checked> <span>Sertakan transkrip lengkap</span></label>
+        <label class="switch"><input type="checkbox" id="wTranslation" checked> <span>Sertakan teks asli + terjemahan</span></label>
+        <label class="switch"><input type="checkbox" id="wSign"> <span>Tambah kolom tanda tangan notulis</span></label>
+        <div class="row"><button class="btn primary" id="btnWord">⬇️ Unduh Word</button><button class="btn ghost" id="btnShareWord">📤 Bagikan</button></div>
+        <hr>
+        <h3>🎬 Subtitle</h3>
+        <p class="muted small">SRT/VTT bisa dipakai di VLC, YouTube, CapCut, Premiere, dll.</p>
+        <div class="row wrap">
+          <button class="btn ghost" data-sub-dl="srt-asli">SRT asli</button>
+          <button class="btn ghost" data-sub-dl="srt-id">SRT Indonesia</button>
+          <button class="btn ghost" data-sub-dl="srt-dual">SRT 2 bahasa</button>
+          <button class="btn ghost" data-sub-dl="vtt-id">VTT Indonesia</button>
+        </div>
+        <hr>
+        <h3>📋 Lainnya</h3>
+        <div class="row wrap">
+          <button class="btn ghost" id="btnCopySum">Salin ringkasan</button>
+          <button class="btn ghost" id="btnTxt">Unduh transkrip .txt</button>
+          <button class="btn ghost" id="btnAudio">Unduh audio</button>
+          <button class="btn ghost" id="btnAudioFix" hidden>Unduh audio diperbaiki</button>
+          <button class="btn ghost" id="btnAudioRaw" hidden>Unduh audio asli</button>
+          <button class="btn ghost" id="btnRedo">🔄 Proses ulang</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RIWAYAT ============ -->
+  <section class="view" id="view-riwayat" hidden>
+    <div id="histList"></div>
+    <p class="muted small center">Rekaman disimpan di perangkat ini saja (tidak diunggah ke server kami).</p>
+  </section>
+</main>
+
+<footer class="foot">
+  Dibuat oleh<img class="logo-inline" src="brand/logo-kecil-gelap.svg" alt="Amajing Labs">
+  <span class="dot">·</span>
+  <a href="https://forms.gle/fZAtNMCwKqhQhgpKA" target="_blank" rel="noopener">💬 Kirim masukan</a>
+  <span class="dot">·</span>
+  <a href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">☕ Traktir kopi</a>
+  <span class="dot" data-inst>·</span>
+  <a href="#" id="installLink" data-inst>⬇️ Instal</a>
+</footer>
+
+<!-- ============ PENGATURAN ============ -->
+<div class="sheet-bg" id="settingsBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="sheet-head"><h3 id="setTitle">Pengaturan</h3><button class="icon-btn" id="setClose" aria-label="Tutup">✕</button></div>
+    <div class="folder-box">
+      <b>📁 Folder penyimpanan</b>
+      <div class="small" id="sFolder"></div>
+      <div class="row"><button class="btn" id="sFolderPick" type="button">Pilih / ganti folder</button></div>
+    </div>
+    <label>API key Gemini
+      <div class="row"><input id="sKey" type="password" autocomplete="off" placeholder="AIza…  (atau DEMO)"><button class="btn ghost" id="sKeyShow" type="button">👁</button></div>
+    </label>
+    <p class="muted small">Ambil gratis di <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → <i>Create API key</i>. Key hanya disimpan di perangkat ini dan dikirim langsung ke Google.</p>
+    <div class="row"><button class="btn" id="sTest">Tes key & muat model</button><span class="small" id="sTestOut"></span></div>
+    <label>Model AI<select id="sModel"></select></label>
+    <label>Terjemahkan ke
+      <select id="sTarget"><option value="Indonesia">Bahasa Indonesia</option><option value="Inggris">English</option></select>
+    </label>
+    <label>Gaya ringkasan
+      <select id="sStyle">
+        <option value="formal">Notulen formal (kantor/instansi)</option>
+        <option value="ringkas">Ringkas & poin-poin</option>
+        <option value="detail">Detail (rapat panjang/penting)</option>
+      </select>
+    </label>
+    <label>Kualitas rekaman
+      <select id="sBitrate"><option value="24000">Hemat (±11 MB/jam) — disarankan</option><option value="48000">Tinggi (±22 MB/jam)</option></select>
+    </label>
+    <hr>
+    <p class="muted small"><b>Tips di HP:</b> layar dijaga tetap menyala selama merekam. Jangan pindah aplikasi terlalu lama — beberapa HP menghentikan mikrofon di latar belakang. Pasang ke layar utama lewat menu browser → <i>Tambahkan ke layar utama</i>.</p>
+    <p class="muted small">Versi <span id="ver"></span></p>
+  </div>
+</div>
+
+<!-- ============ PILIH FOLDER (pertama kali) ============ -->
+<div class="sheet-bg" id="setupBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <div class="center"><img src="brand/ikon.svg" alt="" width="64" height="64"></div>
+    <h3 id="setupTitle" class="center">Selamat datang di Amajing Notulen</h3>
+    <div id="setupYes">
+      <p>Pilih <b>lokasi penyimpanan</b>. Di sana akan dibuat folder baru <b>"Amajing Notulen"</b> berisi semua rekaman dan datanya:</p>
+      <pre class="tree">📁 Amajing Notulen
+ └─ 📁 2026-11-26 09.30 - Rapat Evaluasi Penjualan
+     ├─ 🎙 Rekaman.webm
+     ├─ 📄 Notulen Rapat.docx
+     ├─ 🎬 Subtitle - asli.srt / Indonesia.srt
+     ├─ 📝 Transkrip.txt
+     └─ ⚙ data.json</pre>
+      <p class="muted small" id="setupTip"></p>
+      <button class="btn primary wide" id="setupPick">📁 Pilih lokasi folder…</button>
+      <button class="btn ghost wide" id="setupSkip">Nanti saja (simpan di memori aplikasi)</button>
+    </div>
+    <div id="setupNo" hidden>
+      <p>Browser ini <b>belum bisa memilih folder</b> (misalnya Safari di iPhone/iPad atau Firefox). Rekaman disimpan di <b>memori aplikasi</b> di perangkat ini.</p>
+      <p class="muted small">Untuk menyimpan file Word, subtitle, atau audio ke penyimpanan HP, pakai tombol <b>Unduh</b> di halaman Hasil — di iPhone pilih <i>Simpan ke File</i> lalu folder "Amajing Notulen". Agar bisa memilih folder otomatis, buka aplikasi ini di <b>Chrome</b> (Android/laptop) atau <b>Edge</b>.</p>
+      <button class="btn primary wide" id="setupOk">Mengerti</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PERBAIKI AUDIO ============ -->
+<div class="sheet-bg" id="fixBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fixTitle">
+    <div class="sheet-head"><h3 id="fixTitle">🪄 Perbaiki audio</h3><button class="icon-btn" id="fixClose" aria-label="Tutup">✕</button></div>
+    <p class="small" id="fixName"></p>
+    <label>Peredam noise (desis, AC, kipas)
+      <select id="fixStrength"><option value="0">Ringan: suara paling alami</option><option value="1">Sedang (disarankan)</option><option value="2">Kuat: noise sangat mengganggu</option></select>
+    </label>
+    <p class="hint" id="fixBase"></p>
+    <label class="switch"><input type="checkbox" id="fixBoost" checked> <span>Keraskan suara yang pelan & ratakan volume</span></label>
+    <label class="switch"><input type="checkbox" id="fixHum" checked> <span>Buang dengung listrik 50 Hz</span></label>
+    <div id="fixProg" hidden>
+      <p class="small" id="fixProgTxt"></p>
+      <progress id="fixBar" max="1" value="0"></progress>
+      <button class="btn ghost" id="fixCancel" type="button">Batalkan</button>
+    </div>
+    <div id="fixResult" hidden>
+      <div class="ab"><button type="button" data-ab="before">Sebelum</button><button type="button" data-ab="after" class="on">🪄 Sesudah</button></div>
+      <audio id="fixAudio" controls preload="metadata"></audio>
+      <table class="fix-stats" id="fixStats"></table>
+      <p class="muted small" id="fixSize"></p>
+      <button class="btn primary wide" id="fixSave" type="button">💾 Simpan & pakai hasil ini</button>
+    </div>
+    <button class="btn wide" id="fixRun" type="button">🪄 Perbaiki sekarang</button>
+    <p class="muted small">Diproses di perangkat ini, tidak diunggah. Suara yang tertutup total oleh noise tidak bisa dikembalikan.</p>
+  </div>
+</div>
+
+<!-- ============ CARA INSTAL ============ -->
+<div class="sheet-bg" id="installBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="instTitle">
+    <div class="sheet-head"><h3 id="instTitle">⬇️ Instal Amajing Notulen</h3><button class="icon-btn" id="instClose" aria-label="Tutup">✕</button></div>
+    <p>Pasang di layar utama supaya terbuka seperti aplikasi biasa (tanpa bilah browser, bisa dibuka offline).</p>
+    <p><b>📱 Android (Chrome):</b> ketuk menu <b>⋮</b> di kanan atas → <b>Instal aplikasi</b> / <b>Tambahkan ke layar utama</b>.</p>
+    <p><b>🍎 iPhone/iPad (Safari):</b> ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas) → <b>Tambah ke Layar Utama</b>.</p>
+    <p><b>💻 Laptop (Chrome/Edge):</b> klik ikon <b>Instal</b> di ujung kanan kolom alamat, atau menu <b>⋮</b> → <b>Instal Amajing Notulen</b>.</p>
+    <button class="btn primary wide" id="instOk">Mengerti</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="docx.js"></script>
+<script src="voice-chain.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
